@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>お題ストック</title>
+<meta name="theme-color" content="#2f6df6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="お題ストック">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f3f5f8; --card: #ffffff; --ink: #1f2430; --sub: #6f7787;
+    --line: #dfe3ea; --accent: #2f6df6; --accent-ink: #ffffff; --soft: #e6eeff;
+    --star: #e89a00; --ok: #1f9d63; --danger: #d0453a;
+    --f: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171d; --card: #1d2129; --ink: #e9ecf2; --sub: #949cab;
+      --line: #2e3440; --accent: #6b98ff; --accent-ink: #0d1220; --soft: #1f2b47;
+      --star: #ffc23d; --ok: #4cc98d; --danger: #ff7468;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--f); font-size: 16px; line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 640px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 1.45rem; font-weight: 800; margin: 0; letter-spacing: .02em; }
+  .sync { font-size: .75rem; color: var(--sub); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sub); }
+  .dot.ok { background: var(--ok); }
+  .dot.wait { background: var(--star); }
+
+  button, select { font: inherit; color: var(--ink); }
+  button { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 10px 22px; }
+  .primary:disabled { opacity: .5; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  textarea, input[type=search], input[type=text], input[type=email], input[type=password], select {
+    width: 100%; font-size: 16px; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  select { width: auto; padding: 8px 10px; }
+
+  /* ゲーム別タブ */
+  .games { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; margin: 0 -4px; padding-inline: 4px; }
+  .games::-webkit-scrollbar { display: none; }
+  .game-chip { white-space: nowrap; border-radius: 99px; padding: 6px 14px; font-size: .9rem; flex: none; }
+  .game-chip .n { color: var(--sub); font-size: .8em; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .game-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .game-chip[aria-pressed="true"] .n { color: inherit; opacity: .8; }
+
+  .composer { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .composer textarea { border: none; padding: 6px 4px; min-height: 64px; resize: none; background: transparent; }
+  .composer-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .composer-foot .grow { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; }
+  .composer-foot input[type=text] { padding: 8px 10px; }
+
+  .filters { display: flex; gap: 6px; align-items: center; }
+  .filters input { flex: 1; min-width: 0; }
+  .toggle { white-space: nowrap; border-radius: 99px; padding: 7px 12px; font-size: .85rem; color: var(--sub); }
+  .toggle[aria-pressed="true"] { background: var(--soft); color: var(--accent); border-color: var(--accent); }
+
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 6px 6px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .item.used .text { color: var(--sub); }
+  .text { white-space: pre-wrap; word-break: break-word; font-size: 1.05rem; font-weight: 600; padding-right: 8px; }
+  .row { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .meta { flex: 1; display: flex; gap: 8px; align-items: center; color: var(--sub); font-size: .75rem; min-width: 0; font-variant-numeric: tabular-nums; }
+  .badge { background: var(--soft); color: var(--accent); border-radius: 99px; padding: 1px 8px; font-weight: 700; white-space: nowrap; }
+  .used-badge { color: var(--ok); font-weight: 700; }
+  .icon { border: none; background: none; color: var(--sub); padding: 8px 9px; border-radius: 8px; font-size: .82rem; line-height: 1; }
+  .icon:hover { background: var(--soft); color: var(--accent); }
+  .icon.star { font-size: 1.15rem; }
+  .icon.star.on { color: var(--star); }
+  .icon.on-ok { color: var(--ok); font-weight: 700; }
+  .icon.danger { color: var(--danger); font-weight: 700; }
+  .edit-box { display: flex; flex-direction: column; gap: 6px; padding-right: 8px; padding-bottom: 6px; }
+  .edit-box textarea { min-height: 70px; resize: vertical; }
+  .edit-box .btns { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .edit-box .btns select { margin-right: auto; }
+
+  .empty { text-align: center; color: var(--sub); padding: 32px 8px; border: 1px dashed var(--line); border-radius: 12px; }
+  .empty b { color: var(--ink); display: block; font-size: 1.05rem; margin-bottom: 4px; }
+
+  details.settings { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; color: var(--sub); font-size: .9rem; }
+  details.settings summary { cursor: pointer; }
+  .settings-body { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+  .settings-body .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ログイン */
+  .login { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .login h2 { margin: 0; font-size: 1.1rem; }
+  .login p { margin: 0; color: var(--sub); font-size: .85rem; }
+  .login .err { color: var(--danger); font-size: .85rem; min-height: 1.2em; }
+  .link { background: none; border: none; color: var(--accent); padding: 4px 0; font-size: .85rem; align-self: flex-start; }
+
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 99px; font-size: .85rem;
+    opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>お題ストック</h1>
+    <span class="sync" id="sync"><span class="dot" id="syncDot"></span><span id="syncText">準備中…</span></span>
+  </header>
+
+  <!-- ログイン（Firebase設定済み・未ログインのときだけ表示） -->
+  <form class="login" id="login" hidden>
+    <h2>ログイン</h2>
+    <p>Firebaseで作ったアカウントでログインすると、スマホとPCで同期します。</p>
+    <input type="email" id="email" autocomplete="username" placeholder="メールアドレス" required>
+    <input type="password" id="password" autocomplete="current-password" placeholder="パスワード" required>
+    <div class="err" id="loginErr"></div>
+    <button class="primary" type="submit" id="loginBtn">ログイン</button>
+    <button class="link" type="button" id="resetBtn">パスワードを忘れた</button>
+  </form>
+
+  <main id="main" hidden>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <nav class="games" id="games" aria-label="ゲームで絞り込み"></nav>
+
+      <form class="composer" id="form">
+        <textarea id="newText" rows="2" placeholder="思いついたお題を書く"></textarea>
+        <div class="composer-foot">
+          <div class="grow">
+            <select id="newGame" aria-label="ゲーム"></select>
+            <input type="text" id="newGameName" placeholder="ゲーム名" hidden>
+          </div>
+          <button class="primary" type="submit">追加</button>
+        </div>
+      </form>
+
+      <div class="filters">
+        <input type="search" id="search" placeholder="検索">
+        <button class="toggle" id="favOnly" type="button" aria-pressed="false">★</button>
+        <button class="toggle" id="unusedOnly" type="button" aria-pressed="false">未使用</button>
+      </div>
+
+      <ul class="list" id="list"></ul>
+
+      <details class="settings">
+        <summary>設定・バックアップ</summary>
+        <div class="settings-body">
+          <div id="accountInfo"></div>
+          <div class="btns">
+            <button type="button" id="exportBtn">書き出し（JSON）</button>
+            <button type="button" id="importBtn">読み込み</button>
+            <button type="button" id="logoutBtn" hidden>ログアウト</button>
+          </div>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+      </details>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="./config.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
