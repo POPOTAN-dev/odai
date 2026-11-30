@@ -11,4 +11,11 @@
 //   appId: "1:1234567890:web:abcdef"
 // };
 
-window.ODAI_FIREBASE_CONFIG = null;
+window.ODAI_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBfpKyLcqIxoi9pxY-1EfQkwK0H6kP6C1w",
+  authDomain: "odai-8e877.firebaseapp.com",
+  projectId: "odai-8e877",
+  storageBucket: "odai-8e877.firebasestorage.app",
+  messagingSenderId: "1017311508141",
+  appId: "1:1017311508141:web:1b03acc6859f24e63c7824"
+};
